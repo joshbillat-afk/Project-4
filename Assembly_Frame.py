@@ -57,11 +57,59 @@ def LocalStiffnessAssemblyTruss(bar):
 
 # local element stiffness matrix for a frame element
 def LocalStiffnessAssemblyFrame(beam):
-    # COMPLETE THIS PORTION OF THE CODE
-    # REFER TO the function
-    #       LocalStiffnessAssemblyTruss
-    # for guidance
-    return
+    # create matrix of zeros to populate
+    local_stiffness = np.zeros([6,6])
+
+    # terms used in the stiffness matrix
+    A = beam.A
+    E = beam.E
+    I = beam.I
+    L = beam.Length()
+
+    # transformation from local to global coordinate system
+    [lambdax, lambday] = beam.LambdaTerms()
+
+    # helper terms
+    AE_L = A * E / L
+    EI_L3 = 12 * E * I / (L**3)
+    EI_L2 = 6 * E * I / (L**2)
+    EI_L4 = 4 * E * I / L
+    EI_L2_far = 2 * E * I / L
+
+    # fill the upper-right triangle of the 6x6 matrix (Equation 16-10)
+    local_stiffness[0,0] = AE_L * lambdax**2 + EI_L3 * lambday**2
+    local_stiffness[0,1] = (AE_L - EI_L3) * lambdax * lambday
+    local_stiffness[0,2] = -EI_L2 * lambday
+    local_stiffness[0,3] = -local_stiffness[0,0]
+    local_stiffness[0,4] = -local_stiffness[0,1]
+    local_stiffness[0,5] = -EI_L2 * lambday
+
+    local_stiffness[1,1] = AE_L * lambday**2 + EI_L3 * lambdax**2
+    local_stiffness[1,2] = EI_L2 * lambdax
+    local_stiffness[1,3] = -local_stiffness[0,1]
+    local_stiffness[1,4] = -local_stiffness[1,1]
+    local_stiffness[1,5] = EI_L2 * lambdax
+
+    local_stiffness[2,2] = EI_L4
+    local_stiffness[2,3] = EI_L2 * lambday
+    local_stiffness[2,4] = -EI_L2 * lambdax
+    local_stiffness[2,5] = EI_L2_far
+
+    local_stiffness[3,3] = local_stiffness[0,0]
+    local_stiffness[3,4] = local_stiffness[0,1]
+    local_stiffness[3,5] = EI_L2 * lambday
+
+    local_stiffness[4,4] = local_stiffness[1,1]
+    local_stiffness[4,5] = -EI_L2 * lambdax
+
+    local_stiffness[5,5] = EI_L4
+
+    # make symmetric (fill in the lower-left triangle)
+    for i in range(0,6):
+        for j in range(i+1,6):
+            local_stiffness[j,i] = local_stiffness[i,j]
+
+    return local_stiffness
 
 # transform from local stiffness indices to global stiffness indices
 def LocalToGlobalIndexing(bar):
